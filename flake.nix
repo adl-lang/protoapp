@@ -29,8 +29,8 @@
 
         # The adlc-* subcommands used by tasks/genadl.sh
         adlcExtensions = import ./nix/adlc-extensions.nix {
-          inherit pkgs;
-          src = ./adlc-extensions;
+          inherit pkgs adlc;
+          src = ./rust;
         };
       in {
         packages.adlc-extensions = adlcExtensions;

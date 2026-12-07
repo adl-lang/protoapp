@@ -1,5 +1,5 @@
 [workspace]
-members = [ "server", "adl", "adl/derive" ]
+members = [ "server", "adl", "adl/derive", "adlc-extensions" ]
 resolver = "2"
 
 [workspace.dependencies]

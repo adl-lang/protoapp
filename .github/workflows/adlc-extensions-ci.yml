@@ -4,11 +4,13 @@ on:
     branches: [master, main]
   pull_request:
     paths:
-      - "adlc-extensions/**"
+      - "rust/adlc-extensions/**"
+      - "rust/Cargo.*"
       - "nix/**"
+      - "flake.*"
 
 jobs:
-  build-and-check:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -17,10 +19,6 @@ jobs:
       - name: Install nix
         uses: DeterminateSystems/nix-installer-action@main
 
+      # also runs the crate's unit tests
       - name: Build the adlc-* tools
         run: nix build .#adlc-extensions
-
-      - name: Check formatting, lint and types
-        run: |
-          nix develop -c true
-          nix shell nixpkgs#deno -c sh -c 'cd adlc-extensions && deno fmt --check && deno lint && deno check adlc-*.ts'
