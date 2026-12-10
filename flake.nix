@@ -2,7 +2,7 @@
   description = "protoapp development shell";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-utils.url = "github:numtide/flake-utils";
     # Not made to follow our nixpkgs: it builds adlc with the GHC from its own
     # pinned package set.
