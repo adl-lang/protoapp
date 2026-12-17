@@ -27,3 +27,4 @@ heck = "0.5"
 serde = { version = "1", features = ["derive"] }
 # preserve_order: the metadata output embeds decl json whose key order must be stable
 serde_json = { version = "1", features = ["preserve_order"] }
+adl_rt = { workspace = true }

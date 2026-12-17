@@ -30,19 +30,19 @@ pub struct DbResources {
 }
 
 pub fn db_table() -> ScopedName {
-    ScopedName::new("common.db", "DbTable")
+    sn("common.db", "DbTable")
 }
 pub fn db_view() -> ScopedName {
-    ScopedName::new("common.db", "DbView")
+    sn("common.db", "DbView")
 }
 pub fn db_spread() -> ScopedName {
-    ScopedName::new("common.db", "DbSpread")
+    sn("common.db", "DbSpread")
 }
 pub fn db_primary_key() -> ScopedName {
-    ScopedName::new("common.db", "DbPrimaryKey")
+    sn("common.db", "DbPrimaryKey")
 }
 pub fn db_column_name() -> ScopedName {
-    ScopedName::new("common.db", "DbColumnName")
+    sn("common.db", "DbColumnName")
 }
 
 pub fn load_db_resources(params: &AdlSourceParams) -> Result<(LoadedAdl, DbResources)> {
@@ -151,12 +151,12 @@ fn from_decl(
     names: &[String],
     values: &[TypeExpr],
 ) -> Result<Vec<Field>> {
-    match &sd.decl.type_ {
+    match &sd.decl.r#type {
         DeclType::Type(t) => {
             let te = substitute_type_params(&t.type_expr, names, values)?;
             from_type_expr(adl, &te)
         }
-        DeclType::NewType(t) => {
+        DeclType::Newtype(t) => {
             let te = substitute_type_params(&t.type_expr, names, values)?;
             from_type_expr(adl, &te)
         }
@@ -178,7 +178,7 @@ fn from_type_expr(adl: &LoadedAdl, te: &TypeExpr) -> Result<Vec<Field>> {
         bail!("db type expressions must reference a decl");
     };
     let decl = adl.resolve(sn)?;
-    let params = decl.decl.type_.type_params().to_vec();
+    let params = decl.decl.r#type.type_params().to_vec();
     from_decl(adl, decl, &params, &te.parameters)
 }
 

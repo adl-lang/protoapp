@@ -112,15 +112,15 @@ fn decl_to_derive(adl: &LoadedAdl, dte: &DecodedTypeExpr) -> Result<Option<DeclT
         DecodedTypeExpr::Nullable(e) => decl_to_derive(adl, e),
         DecodedTypeExpr::Reference { name, parameters } => {
             let sd = adl.resolve(name)?;
-            match &sd.decl.type_ {
+            match &sd.decl.r#type {
                 DeclType::Type(t) => return decl_to_derive(adl, &decode_type_expr(&t.type_expr)?),
-                DeclType::NewType(t) => {
+                DeclType::Newtype(t) => {
                     return decl_to_derive(adl, &decode_type_expr(&t.type_expr)?)
                 }
                 _ => {}
             }
             if get_rust_custom_type(adl, name).is_none() {
-                let is_enum_decl = matches!(&sd.decl.type_, DeclType::Union(u) if is_enum(u));
+                let is_enum_decl = matches!(&sd.decl.r#type, DeclType::Union(u) if is_enum(u));
                 return Ok(Some(DeclToDerive {
                     sn: name.clone(),
                     is_enum: is_enum_decl,
@@ -198,12 +198,9 @@ fn gen_type_params(adl: &LoadedAdl, dtes: &[DecodedTypeExpr]) -> Result<String> 
 }
 
 /// The `rustname` of the decl's RustCustomType annotation, if it has one
-fn get_rust_custom_type(adl: &LoadedAdl, sn: &ScopedName) -> Option<String> {
-    let module = adl.module(&sn.module_name)?;
-    let decl = module.decls.get(&sn.name)?;
-    let ann = get_annotation(
-        &decl.annotations,
-        &ScopedName::new("adlc.config.rust", "RustCustomType"),
-    )?;
+fn get_rust_custom_type(adl: &LoadedAdl, name: &ScopedName) -> Option<String> {
+    let module = adl.module(&name.module_name)?;
+    let decl = module.decls.get(&name.name)?;
+    let ann = get_annotation(&decl.annotations, &sn("adlc.config.rust", "RustCustomType"))?;
     ann.get("rustname")?.as_str().map(String::from)
 }

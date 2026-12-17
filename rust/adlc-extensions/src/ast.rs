@@ -1,121 +1,48 @@
-//! The subset of the ADL AST (sys.adlast) that the tools use, deserialized
-//! from the json written by `adlc ast --combined-output`, plus helpers over it.
+//! The ADL syntax tree, as the generated sys.adlast types of the adl_rt
+//! runtime, deserialized from the json written by `adlc ast
+//! --combined-output`, plus helpers over it.
 
 use anyhow::{anyhow, bail, Result};
-use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ScopedName {
-    pub module_name: String,
-    pub name: String,
+pub use adl_rt::sys::adlast::{
+    Annotations, Decl, DeclType, Field, Module, NewType, ScopedName, Struct, TypeDef, TypeExpr,
+    TypeRef, Union,
+};
+
+/// A scoped name from its parts
+pub fn sn(module_name: &str, name: &str) -> ScopedName {
+    ScopedName::new(module_name.to_string(), name.to_string())
 }
 
-impl ScopedName {
-    pub fn new(module_name: &str, name: &str) -> Self {
-        ScopedName {
-            module_name: module_name.into(),
-            name: name.into(),
-        }
-    }
-    pub fn key(&self) -> String {
+pub trait ScopedNameExt {
+    /// The fully qualified name, eg `sys.types.Maybe`
+    fn key(&self) -> String;
+}
+
+impl ScopedNameExt for ScopedName {
+    fn key(&self) -> String {
         format!("{}.{}", self.module_name, self.name)
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
-pub struct Annotation {
-    pub k: ScopedName,
-    pub v: Value,
+pub trait DeclTypeExt {
+    fn type_params(&self) -> &[String];
 }
 
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum TypeRef {
-    Primitive(String),
-    TypeParam(String),
-    Reference(ScopedName),
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TypeExpr {
-    pub type_ref: TypeRef,
-    pub parameters: Vec<TypeExpr>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Field {
-    pub name: String,
-    pub serialized_name: String,
-    pub type_expr: TypeExpr,
-    /// "nothing" or {"just": v}
-    pub default: Value,
-    pub annotations: Vec<Annotation>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Struct {
-    pub type_params: Vec<String>,
-    pub fields: Vec<Field>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TypeDef {
-    pub type_params: Vec<String>,
-    pub type_expr: TypeExpr,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct NewType {
-    pub type_params: Vec<String>,
-    pub type_expr: TypeExpr,
-    pub default: Value,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-pub enum DeclType {
-    #[serde(rename = "struct_")]
-    Struct(Struct),
-    #[serde(rename = "union_")]
-    Union(Struct),
-    #[serde(rename = "type_")]
-    Type(TypeDef),
-    #[serde(rename = "newtype_")]
-    NewType(NewType),
-}
-
-impl DeclType {
-    pub fn type_params(&self) -> &[String] {
+impl DeclTypeExt for DeclType {
+    fn type_params(&self) -> &[String] {
         match self {
-            DeclType::Struct(s) | DeclType::Union(s) => &s.type_params,
+            DeclType::Struct(s) => &s.type_params,
+            DeclType::Union(u) => &u.type_params,
             DeclType::Type(t) => &t.type_params,
-            DeclType::NewType(t) => &t.type_params,
+            DeclType::Newtype(t) => &t.type_params,
         }
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
-pub struct Decl {
-    pub name: String,
-    /// "nothing" or {"just": n}
-    pub version: Value,
-    pub type_: DeclType,
-    pub annotations: Vec<Annotation>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-pub struct Module {
-    pub decls: HashMap<String, Decl>,
-}
-
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct ScopedDecl {
     pub module_name: String,
     pub decl: Decl,
@@ -123,12 +50,11 @@ pub struct ScopedDecl {
 
 impl ScopedDecl {
     pub fn scoped_name(&self) -> ScopedName {
-        ScopedName::new(&self.module_name, &self.decl.name)
+        sn(&self.module_name, &self.decl.name)
     }
 }
 
 /// All of the loaded adl modules
-#[derive(Debug)]
 pub struct LoadedAdl {
     /// In module name order
     pub modules: Vec<(String, Module)>,
@@ -174,16 +100,16 @@ impl LoadedAdl {
 }
 
 /// The value of the annotation with the given name, if present
-pub fn get_annotation<'a>(anns: &'a [Annotation], sn: &ScopedName) -> Option<&'a Value> {
-    anns.iter().find(|a| &a.k == sn).map(|a| &a.v)
+pub fn get_annotation<'a>(anns: &'a Annotations, sn: &ScopedName) -> Option<&'a Value> {
+    anns.0.get(sn)
 }
 
-pub fn has_annotation(anns: &[Annotation], sn: &ScopedName) -> bool {
+pub fn has_annotation(anns: &Annotations, sn: &ScopedName) -> bool {
     get_annotation(anns, sn).is_some()
 }
 
 /// A type expression, decoded to distinguish the primitives
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub enum DecodedTypeExpr {
     Void,
     Bool,
@@ -313,9 +239,9 @@ fn expand_one(adl: &LoadedAdl, te: &TypeExpr, want_newtype: bool) -> Result<Opti
         return Ok(None);
     };
     let sd = adl.resolve(sn)?;
-    let (params, inner) = match (&sd.decl.type_, want_newtype) {
+    let (params, inner) = match (&sd.decl.r#type, want_newtype) {
         (DeclType::Type(t), false) => (&t.type_params, &t.type_expr),
-        (DeclType::NewType(t), true) => (&t.type_params, &t.type_expr),
+        (DeclType::Newtype(t), true) => (&t.type_params, &t.type_expr),
         _ => return Ok(None),
     };
     Ok(Some(substitute_type_params(inner, params, &te.parameters)?))
@@ -347,7 +273,7 @@ pub fn expand_type_aliases(adl: &LoadedAdl, te: &TypeExpr) -> Result<TypeExpr> {
 }
 
 /// Is the union an enum (every case is void)
-pub fn is_enum(u: &Struct) -> bool {
+pub fn is_enum(u: &Union) -> bool {
     u.fields
         .iter()
         .all(|f| matches!(&f.type_expr.type_ref, TypeRef::Primitive(p) if p == "Void"))
@@ -372,13 +298,22 @@ pub fn type_expr_to_string_unscoped(te: &TypeExpr) -> String {
     }
 }
 
-fn annotations_json(anns: &[Annotation]) -> Value {
+/// The annotations in the order `adlc ast` writes them, which is that of the
+/// haskell ScopedName: by module name components, then name
+fn annotations_json(anns: &Annotations) -> Value {
+    let mut entries: Vec<(&ScopedName, &Value)> = anns.0.iter().collect();
+    entries.sort_by(|(a, _), (b, _)| {
+        let ka: Vec<&str> = a.module_name.split('.').collect();
+        let kb: Vec<&str> = b.module_name.split('.').collect();
+        (ka, &a.name).cmp(&(kb, &b.name))
+    });
     Value::Array(
-        anns.iter()
-            .map(|a| {
+        entries
+            .into_iter()
+            .map(|(k, v)| {
                 json!({
-                    "k": {"moduleName": a.k.module_name, "name": a.k.name},
-                    "v": a.v,
+                    "k": {"moduleName": k.module_name, "name": k.name},
+                    "v": v,
                 })
             })
             .collect(),
@@ -402,33 +337,39 @@ fn type_expr_json(te: &TypeExpr) -> Value {
     })
 }
 
-fn struct_json(s: &Struct) -> Value {
-    let fields: Vec<Value> = s
-        .fields
+fn to_json<T: serde::Serialize>(v: &T) -> Value {
+    serde_json::to_value(v).expect("adl values serialize")
+}
+
+fn fields_json(type_params: &[String], fields: &[Field]) -> Value {
+    let fields: Vec<Value> = fields
         .iter()
         .map(|f| {
             json!({
                 "name": f.name,
                 "serializedName": f.serialized_name,
                 "typeExpr": type_expr_json(&f.type_expr),
-                "default": f.default,
+                "default": to_json(&f.default),
                 "annotations": annotations_json(&f.annotations),
             })
         })
         .collect();
-    json!({ "typeParams": s.type_params, "fields": fields })
+    json!({ "typeParams": type_params, "fields": fields })
 }
 
 /// The json encoding of a decl (sys.adlast.Decl), with keys in the order of
 /// the ADL field declarations, as the adl json binding writes them
+///
+/// Not serde_json::to_value(decl): that writes annotations, a Map, in hash
+/// order, and the output must be stable.
 pub fn decl_to_json(d: &Decl) -> Value {
     let mut type_ = Map::new();
-    match &d.type_ {
+    match &d.r#type {
         DeclType::Struct(s) => {
-            type_.insert("struct_".into(), struct_json(s));
+            type_.insert("struct_".into(), fields_json(&s.type_params, &s.fields));
         }
-        DeclType::Union(s) => {
-            type_.insert("union_".into(), struct_json(s));
+        DeclType::Union(u) => {
+            type_.insert("union_".into(), fields_json(&u.type_params, &u.fields));
         }
         DeclType::Type(t) => {
             type_.insert(
@@ -436,20 +377,20 @@ pub fn decl_to_json(d: &Decl) -> Value {
                 json!({"typeParams": t.type_params, "typeExpr": type_expr_json(&t.type_expr)}),
             );
         }
-        DeclType::NewType(t) => {
+        DeclType::Newtype(t) => {
             type_.insert(
                 "newtype_".into(),
                 json!({
                     "typeParams": t.type_params,
                     "typeExpr": type_expr_json(&t.type_expr),
-                    "default": t.default,
+                    "default": to_json(&t.default),
                 }),
             );
         }
     }
     json!({
         "name": d.name,
-        "version": d.version,
+        "version": to_json(&d.version),
         "type_": Value::Object(type_),
         "annotations": annotations_json(&d.annotations),
     })

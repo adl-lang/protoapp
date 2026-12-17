@@ -230,13 +230,13 @@ struct ColumnType {
 }
 
 fn sn_maybe() -> ScopedName {
-    ScopedName::new("sys.types", "Maybe")
+    sn("sys.types", "Maybe")
 }
 fn sn_db_key() -> ScopedName {
-    ScopedName::new("common.db", "DbKey")
+    sn("common.db", "DbKey")
 }
 fn sn_db_column_type() -> ScopedName {
-    ScopedName::new("common.db", "DbColumnType")
+    sn("common.db", "DbColumnType")
 }
 
 fn get_column_type(
@@ -290,7 +290,7 @@ fn get_column_type1(adl: &LoadedAdl, te: &TypeExpr, profile: &DbProfile) -> Resu
         if let Some(Value::String(s)) = get_annotation(&sd.decl.annotations, &sn_db_column_type()) {
             return Ok(s.clone());
         }
-        if matches!(&sd.decl.type_, DeclType::Union(u) if is_enum(u)) {
+        if matches!(&sd.decl.r#type, DeclType::Union(u) if is_enum(u)) {
             return Ok(profile.enum_column_type.to_string());
         }
         // If we have a reference to a newtype or type alias, resolve
@@ -399,10 +399,7 @@ fn db_profile(p: Option<ProfileName>) -> DbProfile {
 }
 
 fn doc_description(sd: &ScopedDecl) -> String {
-    match get_annotation(
-        &sd.decl.annotations,
-        &ScopedName::new("sys.annotations", "Doc"),
-    ) {
+    match get_annotation(&sd.decl.annotations, &sn("sys.annotations", "Doc")) {
         Some(Value::String(s)) => s.clone(),
         _ => String::new(),
     }
@@ -483,14 +480,19 @@ fn insert_decls(adl: &LoadedAdl, w: &mut String, sdecls: &[&ScopedDecl]) -> Resu
             dbstr(&sd.decl.name),
             dbstr(&jsdecl)
         ));
-        match &sd.decl.type_ {
-            DeclType::Struct(s) | DeclType::Union(s) => {
+        match &sd.decl.r#type {
+            DeclType::Struct(s) => {
                 for f in &s.fields {
                     insert_type_expr(adl, w, done, &f.type_expr)?;
                 }
             }
+            DeclType::Union(u) => {
+                for f in &u.fields {
+                    insert_type_expr(adl, w, done, &f.type_expr)?;
+                }
+            }
             DeclType::Type(t) => insert_type_expr(adl, w, done, &t.type_expr)?,
-            DeclType::NewType(t) => insert_type_expr(adl, w, done, &t.type_expr)?,
+            DeclType::Newtype(t) => insert_type_expr(adl, w, done, &t.type_expr)?,
         }
         Ok(())
     }
