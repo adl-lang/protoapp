@@ -5,11 +5,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796874978,
-        "narHash": "sha256-GSGChEvnBWe8FvYdJZB54MtDuYHlC2dOHq+85qHfat8=",
+        "lastModified": 1797496630,
+        "narHash": "sha256-OQtBJv44tS3I1aBjfmMUeCMpcB67Nlvocxc8iqk88Dk=",
         "owner": "adl-lang",
         "repo": "adl",
-        "rev": "d05cd63d41fb0de87f307ab4fe82d804e79ce802",
+        "rev": "0355814f14957a5830d024df68b0f34bc9c78a22",
         "type": "github"
       },
       "original": {
