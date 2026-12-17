@@ -39,20 +39,33 @@ dependencies = [
 
 [[package]]
 name = "adl_rt"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b242b3acc72e3f5e4364c9ab22f4205071180f5c2df194e5f3b3210658778dbb"
+checksum = "33aa10033c3dcf7c56cb2457f9336bb93229453ae9d52bb142f3ad2230ab120d"
 dependencies = [
  "adl_rt_derive",
  "base64 0.21.7",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "adl_rt_derive"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "46eef992418aedf48e759768aeaed4035452dc1aa028d3280211108a29d35e4f"
+checksum = "69e31b6282032f066dd927aacd839f3d007f53edc08e33d10cf90a9f3cf4a2eb"
+
+[[package]]
+name = "adlc-extensions"
+version = "0.1.0"
+dependencies = [
+ "adl_rt",
+ "anyhow",
+ "clap",
+ "heck 0.5.0",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "adler2"
@@ -2251,6 +2264,7 @@ version = "1.0.140"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20068b6e96dc6c9bd23e01df8827e6c7e1f2fddd43c21810382803c136b99373"
 dependencies = [
+ "indexmap",
  "itoa",
  "memchr",
  "ryu",

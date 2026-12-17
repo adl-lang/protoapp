@@ -1,0 +1,30 @@
+[package]
+name = "adlc-extensions"
+version = "0.1.0"
+edition = "2021"
+description = "External adlc subcommands (adlc-ts-package, adlc-sqlschema, adlc-rust-seaquery-schema) for protoapp"
+
+[lib]
+name = "adlc_ext"
+path = "src/lib.rs"
+
+[[bin]]
+name = "adlc-ts-package"
+path = "src/bin/adlc-ts-package.rs"
+
+[[bin]]
+name = "adlc-rust-seaquery-schema"
+path = "src/bin/adlc-rust-seaquery-schema.rs"
+
+[[bin]]
+name = "adlc-sqlschema"
+path = "src/bin/adlc-sqlschema.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+heck = "0.5"
+serde = { version = "1", features = ["derive"] }
+# preserve_order: the metadata output embeds decl json whose key order must be stable
+serde_json = { version = "1", features = ["preserve_order"] }
+adl_rt = { workspace = true }

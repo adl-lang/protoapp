@@ -15,6 +15,3 @@ gen/protoapp/config/mod.rs
 gen/protoapp/config/server.rs
 gen/protoapp/db.rs
 gen/protoapp/mod.rs
-gen/sys/annotations.rs
-gen/sys/mod.rs
-gen/sys/types.rs

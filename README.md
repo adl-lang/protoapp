@@ -128,9 +128,9 @@ task genadl   # or tasks/genadl.sh directly
 ```
 
 `tasks/genadl.sh` is a bash script of `adlc` invocations. `adlc ts-package`, `adlc rust-seaquery-schema` and
-`adlc sqlschema` are external `adlc` subcommands (`adlc-ts-package` etc, found on the `PATH`), whose
-source is in [adlc-extensions](./adlc-extensions). The nix dev shell builds them (the only place deno is used, as a build
-tool) and puts them on the `PATH`, so `genadl` should be run from the nix dev shell.
+`adlc sqlschema` are external `adlc` subcommands (`adlc-ts-package` etc, found on the `PATH`), written in rust, whose
+source is the [adlc-extensions](./rust/adlc-extensions) crate. The nix dev shell builds them and puts them on the
+`PATH`, so `genadl` should be run from the nix dev shell.
 
 ## 3.1 Start postgres
 
