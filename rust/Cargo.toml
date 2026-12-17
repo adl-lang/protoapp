@@ -23,7 +23,3 @@ serde = { version = "1.0.160", features = ["serde_derive"] }
 serde_json = "1.0.96"
 time = "0.3.41"
 
-# TEMPORARY: test against the unreleased adl_rt 0.2 from a local adl clone
-[patch.crates-io]
-adl_rt = { path = "/home/timd/claude-work/adl/rust/runtime" }
-adl_rt_derive = { path = "/home/timd/claude-work/adl/rust/runtime-derive" }
